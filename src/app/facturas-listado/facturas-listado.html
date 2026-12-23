@@ -4,7 +4,8 @@
 </div>
 
 @if (errorMsg()) {
-<div class="error-banner">{{ errorMsg() }}</div>
+
+  <div class="error-banner">{{ errorMsg() }}</div>
 }
 
 <div class="invoices-table">
@@ -21,184 +22,342 @@
     </thead>
     <tbody>
       @for (factura of facturas(); track factura.id) {
-      @if (editingId() === factura.id && editBuffer(); as buffer) {
-      <tr class="fila-editando">
-        <td>{{ buffer.invoiceNumber }}</td>
-        <td>
-          <input class="cell-input" type="text" [ngModel]="buffer.customerName"
-            (ngModelChange)="updateBufferField('customerName', $event)" />
-        </td>
-        <td>
-          <input class="cell-input" type="date" [ngModel]="dateForInput(buffer.invoiceDate)"
-            (ngModelChange)="updateBufferField('invoiceDate', $event)" />
-        </td>
-        <td>{{ buffer.total | number:'1.2-2' }} €</td>
-        <td>
-          <select class="cell-input" [ngModel]="buffer.estado" (ngModelChange)="updateBufferField('estado', $event)">
-            @for (estado of estados; track estado) {
-            <option [value]="estado">{{ estado }}</option>
-            }
-          </select>
-        </td>
-        <td class="col-actions">
-        
+        @if (editingId() === factura.id && editBuffer(); as buffer) {
+          <tr class="fila-editando">
+            <td>{{ buffer.invoiceNumber }}</td>
+            <td>
+              <input class="cell-input" type="text"
+                [ngModel]="buffer.customerName"
+                (ngModelChange)="updateBufferField('customerName', $event)" />
+            </td>
+            <td>
+              <input class="cell-input" type="date"
+                [ngModel]="dateForInput(buffer.invoiceDate)"
+                (ngModelChange)="updateBufferField('invoiceDate', $event)" />
+            </td>
+            <td>{{ buffer.total | number:'1.2-2' }} €</td>
+            <td>
+              <select class="cell-input" [ngModel]="buffer.estado"
+                (ngModelChange)="updateBufferField('estado', $event)">
+                @for (estado of estados; track estado) {
+                  <option [value]="estado">{{ estado }}</option>
+                }
+              </select>
+            </td>
+            <td class="col-actions"></td>
+          </tr>
+        } @else {
+          <tr (dblclick)="irADetalle(factura.id)" class="fila-clicable">
+            <td>{{ factura.invoiceNumber }}</td>
+            <td>{{ factura.customerName }}</td>
+            <td>{{ factura.invoiceDate | date:'dd/MM/yyyy' }}</td>
+            <td>{{ factura.total | number:'1.2-2' }} €</td>
+            <td>
+              <span [ngClass]="badgeClass(factura.estado)">
+                {{ factura.estado }}
+              </span>
+            </td>
+            <td class="col-actions">
+              <button class="icon-btn" title="Descargar PDF"
+                aria-label="Descargar PDF"
+                [disabled]="downloadingPdfId() === factura.id"
+                (click)="descargarPdf(factura)">
+                @if (downloadingPdfId() === factura.id) {
+                  …
+                } @else {
+                  <img src="images/pdfIcon.png" alt="" class="icon-btn-img" />
+                }
+              </button>
+
+          <button class="icon-btn icon-btn-danger"
+            title="Eliminar" (click)="askDelete(factura)">🗑</button>
         </td>
       </tr>
-      } @else {
-      <!--<tr (dblclick)="startEdit(factura)" class="fila-clicable">-->
-        <tr (dblclick)="irADetalle(factura.id)" class="fila-clicable">                
-        <td>{{ factura.invoiceNumber }}</td>
-        <td>{{ factura.customerName }}</td>
-        <td>{{ factura.invoiceDate | date:'dd/MM/yyyy' }}</td>
-        <td>{{ factura.total | number:'1.2-2' }} €</td>
-        <td><span [ngClass]="badgeClass(factura.estado)">{{ factura.estado }}</span></td>
-        <td class="col-actions">          
-          <button class="icon-btn" title="Descargar PDF" aria-label="Descargar PDF"
-            [disabled]="downloadingPdfId() === factura.id" (click)="descargarPdf(factura)">
-            @if (downloadingPdfId() === factura.id) {
-            …
-            } @else {
-            <img src="images/pdfIcon.png" alt="" class="icon-btn-img" />
-            }
-          </button>          
-          <button class="icon-btn icon-btn-danger" title="Eliminar" (click)="askDelete(factura)">🗑</button>
-        </td>
-      </tr>
-      }
-      } @empty {
-      <tr>
-        <td colspan="6" class="empty-row">No hay facturas todavía.</td>
-      </tr>
-      }
-    </tbody>
+    }
+  } @empty {
+    <tr>
+      <td colspan="6" class="empty-row">No hay facturas todavía.</td>
+    </tr>
+  }
+</tbody>
+
   </table>
 </div>
 
 @if (showAddModal()) {
-<div class="modal-backdrop" (click)="closeAddModal()">
-  <div class="modal modal-large" (click)="$event.stopPropagation()">
-    <button class="modal-close" type="button" aria-label="Cerrar" (click)="closeAddModal()">×</button>
 
-    <div class="modal-header">
-      <img src="/images/iconoFactApp.jpg" alt="" class="modal-icon" />
-      <h2>Nueva factura</h2>
-    </div>
+  <div class="modal-backdrop" (click)="closeAddModal()">
+    <div class="modal modal-large"
+     (click)="cerrarListaClientes(); $event.stopPropagation()">
 
-    <div class="modal-body">
+  <button class="modal-close" type="button"
+    aria-label="Cerrar" (click)="closeAddModal()">×</button>
+
+  <div class="modal-header">
+    <img src="/images/iconoFactApp.jpg" alt="" class="modal-icon" />
+    <h2>Nueva factura</h2>
+  </div>
+
+  <div class="modal-body">
+
+    <section>
+      <h3>Factura</h3>
+
+      <div class="form-grid-3">
+        <label>Nº Factura
+          <input type="text"
+            [ngModel]="newFactura().invoiceNumber"
+            (ngModelChange)="updateNewField('invoiceNumber', $event)" />
+        </label>
+
+        <label>Fecha
+          <input type="date"
+            [ngModel]="newFactura().invoiceDate"
+            (ngModelChange)="updateNewField('invoiceDate', $event)" />
+        </label>
+
+        <label>Estado
+          <select [ngModel]="newFactura().estado"
+            (ngModelChange)="updateNewField('estado', $event)">
+            @for (estado of estados; track estado) {
+              <option [value]="estado">{{ estado }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <div class="form-grid-2">
+
+      <!-- EMISOR -->
       <section>
-        <h3>Factura</h3>
-        <div class="form-grid-3">
-          <label>Nº Factura
-            <input type="text" [ngModel]="newFactura().invoiceNumber"
-              (ngModelChange)="updateNewField('invoiceNumber', $event)" />
+        <h3>Emisor</h3>
+
+        <div class="form-stack">
+          <label>Empresa
+            <input type="text"
+              [ngModel]="newFactura().companyName"
+              (ngModelChange)="updateNewField('companyName', $event)" />
           </label>
-          <label>Fecha
-            <input type="date" [ngModel]="newFactura().invoiceDate"
-              (ngModelChange)="updateNewField('invoiceDate', $event)" />
+
+          <label>CIF
+            <input type="text"
+              [ngModel]="newFactura().companyTaxId"
+              (ngModelChange)="updateNewField('companyTaxId', $event)" />
           </label>
-          <label>Estado
-            <select [ngModel]="newFactura().estado" (ngModelChange)="updateNewField('estado', $event)">
-              @for (estado of estados; track estado) { <option [value]="estado">{{ estado }}</option> }
-            </select>
+
+          <label>Dirección
+            <input type="text"
+              [ngModel]="newFactura().companyAddress"
+              (ngModelChange)="updateNewField('companyAddress', $event)" />
+          </label>
+
+          <label>Email
+            <input type="email"
+              [ngModel]="newFactura().companyEmail"
+              (ngModelChange)="updateNewField('companyEmail', $event)" />
           </label>
         </div>
       </section>
 
-      <div class="form-grid-2">
-        <section>
-          <h3>Emisor</h3>
-          <div class="form-stack">
-            <label>Empresa
-              <input type="text" [ngModel]="newFactura().companyName"
-                (ngModelChange)="updateNewField('companyName', $event)" />
-            </label>
-            <label>CIF
-              <input type="text" [ngModel]="newFactura().companyTaxId"
-                (ngModelChange)="updateNewField('companyTaxId', $event)" />
-            </label>
-            <label>Dirección
-              <input type="text" [ngModel]="newFactura().companyAddress"
-                (ngModelChange)="updateNewField('companyAddress', $event)" />
-            </label>
-            <label>Email
-              <input type="email" [ngModel]="newFactura().companyEmail"
-                (ngModelChange)="updateNewField('companyEmail', $event)" />
-            </label>
-          </div>
-        </section>
+      <!-- CLIENTE -->
+      <section>
+        <h3>Cliente</h3>
 
-        <section>
-          <h3>Cliente</h3>
-          <div class="form-stack">
-            <label>Nombre / Empresa
-              <input type="text" [ngModel]="newFactura().customerName"
-                (ngModelChange)="updateNewField('customerName', $event)" />
-            </label>
-            <label>CIF / NIF
-              <input type="text" [ngModel]="newFactura().customerTaxId"
-                (ngModelChange)="updateNewField('customerTaxId', $event)" />
-            </label>
-            <label>Dirección
-              <input type="text" [ngModel]="newFactura().customerAddress"
-                (ngModelChange)="updateNewField('customerAddress', $event)" />
-            </label>
+        <!-- BUSCADOR Y SELECTOR DE CLIENTES -->
+        <div class="cliente-selector" (click)="$event.stopPropagation()">
+
+          <label for="buscarCliente">
+            Buscar o seleccionar cliente
+          </label>
+
+          <div class="cliente-search-wrapper">
+
+            <input
+              id="buscarCliente"
+              type="text"
+              placeholder="Buscar por nombre, CIF/NIF o email..."
+              [ngModel]="textoBusquedaCliente()"
+              (ngModelChange)="filtrarClientes($event)"
+              (focus)="mostrarClientes()"
+              autocomplete="off"
+            />
+
+            <!-- Flecha desplegable -->
+            <button
+              type="button"
+              class="cliente-dropdown-btn"
+              aria-label="Mostrar clientes"
+              (click)="mostrarClientes()">
+              <span>▼</span>
+            </button>
+
           </div>
-        </section>
+
+          <!-- LISTADO DESPLEGABLE -->
+          @if (mostrarListaClientes()) {
+
+            <div class="cliente-dropdown">
+
+              @for (cliente of clientesFiltrados(); track cliente.id) {
+
+                <button
+                  type="button"
+                  class="cliente-option"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="seleccionarCliente(cliente)">
+
+                  <div class="cliente-option-name">
+                    {{ cliente.nombre }} {{ cliente.apellidos }}
+                  </div>
+
+                  <div class="cliente-option-details">
+                    {{ cliente.taxId }} · {{ cliente.email }}
+                  </div>
+
+                </button>
+
+              } @empty {
+
+                <div class="cliente-no-results">
+                  No se han encontrado clientes.
+                </div>
+
+              }
+
+            </div>
+          }
+
+        </div>
+
+        <!-- DATOS DEL CLIENTE -->
+        <div class="form-stack">
+
+          <label>Nombre / Empresa
+            <input type="text"
+              [ngModel]="newFactura().customerName"
+              (ngModelChange)="updateNewField('customerName', $event)" />
+          </label>
+
+          <label>CIF / NIF
+            <input type="text"
+              [ngModel]="newFactura().customerTaxId"
+              (ngModelChange)="updateNewField('customerTaxId', $event)" />
+          </label>
+
+          <label>Dirección
+            <input type="text"
+              [ngModel]="newFactura().customerAddress"
+              (ngModelChange)="updateNewField('customerAddress', $event)" />
+          </label>
+
+        </div>
+      </section>
+    </div>
+
+    <!-- LÍNEAS DE FACTURA -->
+    <section>
+      <div class="section-head">
+        <h3>Líneas</h3>
+        <button type="button" class="btn btn-secondary btn-sm"
+          (click)="addItem()">+ Añadir línea</button>
       </div>
 
-      <section>
-        <div class="section-head">
-          <h3>Líneas</h3>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="addItem()">+ Añadir línea</button>
-        </div>
+      <div class="invoice-item-row invoice-item-head">
+        <span>Descripción</span>
+        <span>Cantidad</span>
+        <span>Precio</span>
+        <span>IVA %</span>
+        <span></span>
+      </div>
 
-        <div class="invoice-item-row invoice-item-head">
-          <span>Descripción</span><span>Cantidad</span><span>Precio</span><span>IVA %</span><span></span>
-        </div>
-
-        @for (item of newFactura().items; track $index; let i = $index) {
+      @for (item of newFactura().items; track $index; let i = $index) {
         <div class="invoice-item-row">
-          <input type="text" aria-label="Descripción" [ngModel]="item.description"
+
+          <input type="text" aria-label="Descripción"
+            [ngModel]="item.description"
             (ngModelChange)="updateNewItem(i, 'description', $event)" />
-          <input type="number" aria-label="Cantidad" min="0.01" step="0.01" [ngModel]="item.quantity"
+
+          <input type="number" aria-label="Cantidad"
+            min="0.01" step="0.01"
+            [ngModel]="item.quantity"
             (ngModelChange)="updateNewItem(i, 'quantity', +$event)" />
-          <input type="number" aria-label="Precio" min="0" step="0.01" [ngModel]="item.unitPrice"
+
+          <input type="number" aria-label="Precio"
+            min="0" step="0.01"
+            [ngModel]="item.unitPrice"
             (ngModelChange)="updateNewItem(i, 'unitPrice', +$event)" />
-          <input type="number" aria-label="IVA %" min="0" step="0.01" [ngModel]="item.tax"
+
+          <input type="number" aria-label="IVA %"
+            min="0" step="0.01"
+            [ngModel]="item.tax"
             (ngModelChange)="updateNewItem(i, 'tax', +$event)" />
-          <button type="button" class="icon-btn icon-btn-danger" aria-label="Eliminar línea"
-            (click)="removeItem(i)" [disabled]="newFactura().items.length <= 1">×</button>
+
+          <button type="button" class="icon-btn icon-btn-danger"
+            aria-label="Eliminar línea"
+            (click)="removeItem(i)"
+            [disabled]="newFactura().items.length <= 1">×</button>
+
         </div>
-        }
+      }
 
-        <p class="totals-info">Los totales se calculan automáticamente en el servidor.</p>
-      </section>
-    </div>
+      <p class="totals-info">
+        Los totales se calculan automáticamente en el servidor.
+      </p>
+    </section>
 
-    <div class="modal-actions">
-      <button class="btn btn-secondary" [disabled]="savingNew()" (click)="closeAddModal()">Cancelar</button>
-      <button class="btn btn-primary" [disabled]="savingNew()" (click)="confirmAdd()">
-        {{ savingNew() ? 'Guardando...' : 'Guardar' }}
-      </button>
-    </div>
   </div>
+
+  <div class="modal-actions">
+    <button class="btn btn-secondary"
+      [disabled]="savingNew()"
+      (click)="closeAddModal()">Cancelar</button>
+
+    <button class="btn btn-primary"
+      [disabled]="savingNew()"
+      (click)="confirmAdd()">
+      {{ savingNew() ? 'Guardando...' : 'Guardar' }}
+    </button>
+  </div>
+
 </div>
+
+  </div>
 }
 
+<!-- MODAL ELIMINAR FACTURA -->
+
 @if (facturaToDelete(); as target) {
-<div class="modal-backdrop" (click)="cancelDelete()">
-  <div class="modal modal-small" (click)="$event.stopPropagation()">
-    <button class="modal-close" type="button" aria-label="Cerrar" (click)="cancelDelete()">×</button>
-    <div class="modal-header">
-      <h2>Eliminar factura</h2>
-    </div>
-    <p>¿Seguro que quieres eliminar la factura <strong>{{ target.invoiceNumber }}</strong> de <strong>{{
-        target.customerName }}</strong>?</p>
-    <div class="modal-actions">
-      <button class="btn btn-secondary" [disabled]="deleting()" (click)="cancelDelete()">Cancelar</button>
-      <button class="btn btn-danger" [disabled]="deleting()" (click)="confirmDelete()">{{ deleting() ? 'Eliminando...' :
-        'Eliminar' }}</button>
-    </div>
+
+  <div class="modal-backdrop" (click)="cancelDelete()">
+    <div class="modal modal-small" (click)="$event.stopPropagation()">
+
+  <button class="modal-close" type="button"
+    aria-label="Cerrar" (click)="cancelDelete()">×</button>
+
+  <div class="modal-header">
+    <h2>Eliminar factura</h2>
   </div>
+
+  <p>
+    ¿Seguro que quieres eliminar la factura
+    <strong>{{ target.invoiceNumber }}</strong> de
+    <strong>{{ target.customerName }}</strong>?
+  </p>
+
+  <div class="modal-actions">
+    <button class="btn btn-secondary"
+      [disabled]="deleting()"
+      (click)="cancelDelete()">Cancelar</button>
+
+    <button class="btn btn-danger"
+      [disabled]="deleting()"
+      (click)="confirmDelete()">
+      {{ deleting() ? 'Eliminando...' : 'Eliminar' }}
+    </button>
+  </div>
+
 </div>
+
+  </div>
 }

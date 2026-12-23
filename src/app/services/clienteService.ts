@@ -1,4 +1,4 @@
-import {environment} from '../../environments/environment'
+import { environment } from '../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -8,7 +8,6 @@ import { Cliente, ClienteDraft } from '../models/Cliente';
 export class ClienteService {
   private http = inject(HttpClient);
 
-  
   getClientes(): Observable<Cliente[]> {
     return this.http.get<Cliente[]>(`${environment.apiUrl}/clientes`);
   }
@@ -18,7 +17,10 @@ export class ClienteService {
   }
 
   actualizarCliente(cliente: Cliente): Observable<Cliente> {
-    return this.http.put<Cliente>(`${environment.apiUrl}/clientes/${cliente.id}`, cliente);
+    return this.http.put<Cliente>(
+      `${environment.apiUrl}/clientes/${cliente.id}`,
+      cliente
+    );
   }
 
   eliminarCliente(id: number): Observable<void> {
